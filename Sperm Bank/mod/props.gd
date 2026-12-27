@@ -1,5 +1,5 @@
 extends Node3D
-## Native Standard Procedures 1.0.8 map props. Add this node under a stable
+## Native Standard Procedures 1.0.9 map props. Add this node under a stable
 ## name before calling the methods below. Coordinates are local, in metres.
 ## Yaw is in degrees. Zero faces +Z. Keep parent transforms at unit scale.
 

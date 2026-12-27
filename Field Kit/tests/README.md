@@ -1,10 +1,10 @@
 # Field Kit offline checks
 
-Use the five local game files from a fresh prepared 1.14.2 copy outside Steam. Use another disposable copy for the checks. Keep its six game autoloads in launcher order. Append the selected probe as the last autoload. Set the application name in that copy only and point both FK_OUT and MP_RESULTS to an empty, writable output directory. Use dummy audio, 60 fixed frames per second and a limit of at least 25,000 frames. These probes are excluded from the installer.
+Use the five local game files from a fresh prepared 1.14.3 copy outside Steam. Use another disposable copy for the checks. Keep its six game autoloads in launcher order. Append the selected probe as the last autoload. Set the application name in that copy only and point both FK_OUT and MP_RESULTS to an empty, writable output directory. Use dummy audio, 60 fixed frames per second and a limit of at least 25,000 frames. These probes are excluded from the installer.
 
 | Probe | Application name | Arguments after `--` | Coverage |
 | --- | --- | --- | --- |
-| startup.gd | SP Pack Lab | none, then 0, 0.33, 0.6, 1 | Starts without simulated input. Checks intro skip after effect warmup, prompt, scaled master, mute, slider override and settings refresh. Numeric arguments use a test settings file in MP_RESULTS. |
+| startup.gd | SP Pack Lab | none, then 0, 0.33, 0.6, 1 | Starts without simulated input. Checks intro skip after effect warmup, delayed boot text, first-run prompt, scaled master, mute, slider override and settings refresh. Numeric arguments use a test settings file in MP_RESULTS. |
 | menu.gd | Field Kit QA | `regent` | Click through kits, compatible spares, fitting, a short balance and closing the shop. Check images at 1280 × 720 and a 4∶3 resolution. |
 | feeds.gd | Field Kit QA | regent | Buy, inspect and drop the matching magazine, drum, refill or bolt cassette for each of 44 weapons. Verify the player has authority over the weapon and spare. |
 | resupply.gd | Field Kit QA | `regent` | Repeat purchases, free kit allowance, ammo compatibility, full inventory, insufficient funds, duplicate orders and buying cutoff. |

@@ -78,7 +78,7 @@ func _ready() -> void:
 	# MapPack negotiates a single protocol for all six autoloads. GameModes
 	# owns the final title and MapPack has already locked the host settings.
 	var version = ProjectSettings.get_setting("application/config/version")
-	if not has_node("/root/GameModes") or version!="1.0.8-cr13maps1142":
+	if not has_node("/root/GameModes") or version!="1.0.9-cr13maps1143":
 		push_error("[Field Kit] Start the matching ModPack with Play Cash Run.cmd.")
 		get_tree().quit(1)
 		return

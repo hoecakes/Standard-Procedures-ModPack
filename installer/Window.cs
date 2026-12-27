@@ -17,6 +17,7 @@ internal sealed class Window : ThemeForm {
     readonly ProgressBar busy=new ProgressBar();
     PackUpdate plan;
     bool working,scanning;
+    string incompatibleVersion;
     const int X=367, W=483;
     static Font Face(float px, bool mono=false, bool bold=true) {
         return new Font(mono?"Consolas":"Segoe UI",px,bold?FontStyle.Bold:FontStyle.Regular,GraphicsUnit.Pixel);
@@ -92,6 +93,7 @@ internal sealed class Window : ThemeForm {
         description=TextAt("",X,309,304,56,Face(15,false,false),Ink,Paper);
         other=ButtonAt("FIND MY PACK",680,313,170,46,Tile,White);
         other.Click+=delegate {
+            if(Package.Ready) {Play();return;}
             if(!SteamReady()) {Tab(true);SelectGame();return;}
             if(PackUpdate.Online && !Package.Ready) {
                 using(var dlg=new OpenFileDialog {Title="Select Play.exe inside the existing mod pack",Filter="Mod pack launcher|Play.exe"}) {
@@ -105,16 +107,14 @@ internal sealed class Window : ThemeForm {
         status=TextAt("Leave Steam running and close the game before setup.",X,391,W,43,Face(14,false,false),Muted,Paper);
         main=ButtonAt("PLAY",X+2,447,W-2,62,Accent,Ink,22);
         main.Click+=delegate {
-            if(Package.Ready) {Play();return;}
-            if(!SteamReady()) {Tab(true);SelectGame();return;}
-            if(plan!=null && plan.Bytes>0) {
-                string prompt="Download "+PackUpdate.FormatBytes(plan.Bytes)+" for version "+plan.Index.Version+" from GitHub?\n\n"+
-                    (plan.Reused==0?"This is the full pack.":"The launcher will reuse "+plan.Reused.ToString("N0")+" existing files.")+
-                    "\n\nInstall in "+plan.Destination;
-                if(MessageBox.Show(this,prompt,"Confirm download",MessageBoxButtons.YesNo,
-                    MessageBoxIcon.Question,MessageBoxDefaultButton.Button2)!=DialogResult.Yes)return;
-            }
-            Run(plan!=null);
+            if(plan!=null) {
+                if(!SteamReady()) {Tab(true);SelectGame();return;}
+                // Re-read GitHub and the signed index before asking for consent.
+                // A window left open across a Steam patch can have an old offer.
+                Scan(false,true);
+            } else if(Package.Ready) Play();
+            else if(!SteamReady()) {Tab(true);SelectGame();}
+            else Run(false);
         };
         layer=settings;
         TextAt("Launcher settings",X-2,82,W+2,53,Face(33),Ink,Paper);
@@ -169,26 +169,26 @@ internal sealed class Window : ThemeForm {
     }
     void RefreshActions() {
         bool online=PackUpdate.Online;
-        bool offer=plan!=null && !Package.Ready;
+        bool offer=plan!=null;
         bool found=SteamReady();
         string installed=Package.Ready?Package.ActiveVersion:PackUpdate.InstalledVersion(PackUpdate.Previous);
         caption.Text=(installed==null?"First installation":"Installed  "+installed)+"   /   "+(found?"Steam game found":"Locate the Steam game in Settings");
-        main.Text=Package.Ready?"PLAY":!found?"LOCATE GAME":offer?(plan.Reused>0?"UPDATE":"INSTALL"):
-            online?"INSTALL":PackUpdate.IsSetup?"INSTALL":"PLAY";
+        main.Text=offer && found?(plan.Reused>0?"UPDATE":"INSTALL"):
+            Package.Ready?"PLAY":!found?"LOCATE GAME":online || PackUpdate.IsSetup?"INSTALL":"PLAY";
         if(offer && plan.Reused==plan.Index.Files.Count && found)main.Text="VERIFY";
         if(working)main.Text="PLEASE WAIT";
-        main.Enabled=!working && (!found || !online || Package.Ready || offer);
+        main.Enabled=!working && !scanning && (!found || !online || Package.Ready || offer);
         browse.Enabled=path.Enabled=!working && !Package.Ready;
         shortcut.Enabled=!working && !Package.Ready;
         always.Enabled=files.Enabled=settingsTab.Enabled=!working;
-        check.Enabled=!scanning && !working && !Package.Ready;
-        other.Visible=!Package.Ready && found && (online || offer);
-        other.Text=online?"FIND MY PACK":PackUpdate.IsSetup?"USE BUNDLED":"PLAY CURRENT";
+        check.Enabled=!scanning && !working;
+        other.Visible=found && (offer || (!Package.Ready && online));
+        other.Text=Package.Ready?"PLAY CURRENT":online?"FIND MY PACK":PackUpdate.IsSetup?"USE BUNDLED":"PLAY CURRENT";
         other.Enabled=!working && !scanning;
         description.Width=other.Visible?296:W;
-        description.Text=Package.Ready?"Host a match or join a friend through Steam.":
+        description.Text=Package.Ready && !offer?"Host a match or join a friend through Steam.":
             !found?"Choose the folder containing Standard_Procedures.exe.":
-            online?"Already have a portable copy? Select its Play.exe to reuse files.":
+            online && !Package.Ready?"Already have a portable copy? Select its Play.exe to reuse files.":
             offer?"Update now or use your current version.":
             PackUpdate.IsSetup?"Includes all maps, weapons and outfits. Steam files stay unchanged.":
             "Cash Run, Bank Raid, Gun Game and Defusal.\nIncludes Field Kit and Double Stitch.";
@@ -199,8 +199,18 @@ internal sealed class Window : ThemeForm {
         if(IsDisposed || !IsHandleCreated)return;
         try { BeginInvoke(new Action(delegate{status.Text=value;})); }catch(InvalidOperationException){}
     }
-    void Scan(bool startup) {
-        if(scanning || working || Package.Ready)return;
+    void ConfirmUpdate() {
+        if(plan.Bytes>0) {
+            string prompt="Download "+PackUpdate.FormatBytes(plan.Bytes)+" for version "+plan.Index.Version+" from GitHub?\n\n"+
+                (plan.Reused==0?"This is the full pack.":"The launcher will reuse "+plan.Reused.ToString("N0")+" existing files.")+
+                "\n\nInstall in "+plan.Destination;
+            if(MessageBox.Show(this,prompt,"Confirm download",MessageBoxButtons.YesNo,
+                MessageBoxIcon.Question,MessageBoxDefaultButton.Button2)!=DialogResult.Yes)return;
+        }
+        Run(true);
+    }
+    void Scan(bool startup,bool installAfterCheck=false) {
+        if(scanning || working)return;
         scanning=true;plan=null;
         state.Text="CHECKING FOR UPDATES";
         note.Text="Contacting GitHub...";
@@ -213,14 +223,14 @@ internal sealed class Window : ThemeForm {
         worker.RunWorkerCompleted+=delegate(object sender,RunWorkerCompletedEventArgs e) {
             if(IsDisposed || Disposing)return;
             scanning=false;
-            if(working || Package.Ready)return;
+            if(working)return;
             if(e.Error!=null) {
                 state.Text="UPDATE CHECK UNAVAILABLE";
                 note.Text=e.Error.Message;
                 status.Text=PackUpdate.Online?"Try again or open Play.exe in your installed folder.":"You can play offline with your local files.";
             } else if(e.Result==null) {
                 state.Text="UP TO DATE";
-                note.Text="Version "+Package.Version+"  /  GitHub stable release";
+                note.Text="Version "+Package.ActiveVersion+"  /  GitHub stable release";
                 status.Text=PackUpdate.IsSetup?"Allow 3 GiB for a separate installation.":"Start Steam, then choose Play.";
             } else {
                 plan=(PackUpdate)e.Result;
@@ -232,8 +242,16 @@ internal sealed class Window : ThemeForm {
                 status.Text=PackUpdate.Online && plan.Reused==0 ? "Allow 3 GiB plus space for the download. Steam files stay unchanged." :
                     "Your current installation stays in place.";
             }
+            if(e.Error==null && incompatibleVersion!=null &&
+                    (plan==null || plan.Index.Version==incompatibleVersion)) {
+                state.Text="CHECK STEAM BUILD";
+                note.Text="The Steam files do not match ModPack "+incompatibleVersion+".";
+                status.Text="Verify your Steam installation or check again after the next pack release.";
+            }
             RefreshActions();
-            if(automatic && always.Checked && plan!=null && plan.Reused>0 && plan.Bytes>0 && SteamReady()) {Tab(false);Run(true);}
+            if(plan==null || !SteamReady())return;
+            if(installAfterCheck)ConfirmUpdate();
+            else if(automatic && always.Checked && plan.Reused>0 && plan.Bytes>0) {Tab(false);Run(true);}
         };
         worker.RunWorkerAsync();
     }
@@ -254,11 +272,19 @@ internal sealed class Window : ThemeForm {
         worker.RunWorkerCompleted+=delegate(object sender,RunWorkerCompletedEventArgs e) {
             working=false;
             if(e.Error!=null) {
+                if(e.Error is SteamBuildMismatch) {
+                    incompatibleVersion=update?selected.Index.Version:Package.Version;
+                    status.Text="Steam build changed. Checking for a newer pack...";
+                    Scan(false);
+                    return;
+                }
                 status.Text=update?"Update stopped. Your previous installation is unchanged.":"Check the message, then try again.";
                 RefreshActions();
                 MessageBox.Show(this,e.Error.Message,Text,MessageBoxButtons.OK,MessageBoxIcon.Warning);
                 return;
             }
+            plan=null;
+            incompatibleVersion=null;
             string active=update?selected.Index.Version:Package.Version;
             version.Text="v"+active;
             state.Text="READY TO PLAY";

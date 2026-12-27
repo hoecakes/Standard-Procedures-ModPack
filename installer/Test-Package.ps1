@@ -9,12 +9,12 @@ $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $OutputDir = (Get-Item -LiteralPath $OutputDir).FullName
 $GameDir = (Get-Item -LiteralPath $GameDir).FullName
-$originalPack = '5B502A374C48D76CCC5DEA01EA95563EF97E12602E9D4F0D2C01AA4BF6E0A2B3'
-$patchedPack = 'DE33E44DF9B9F4ABC2BEE93E3AF610359467D232711A43F84079CC83DB2D2B4E'
+$originalPack = 'B256999261CEC8FD315F867D3AAC7A3A93FD65F6C74556E9A167DC114D9FB26D'
+$patchedPack = 'AC12B29592E451ACC450AB8C6BFDCFD1D8260FC69431B7BFDB428EB25E5AA832'
 $sourcePck = Join-Path $GameDir 'Standard_Procedures.pck'
 if ((Get-FileHash -LiteralPath $sourcePck).Hash -ne $originalPack) { throw 'Wrong source game pack.' }
 $title = 'Cash Run Map Pack'
-$version = '1.14.2'
+$version = '1.14.3'
 $base = "Cash-Run-Map-Pack-$version"
 $hashes = Get-Content -LiteralPath (Join-Path $OutputDir 'SHA256SUMS.txt')
 foreach ($name in "$base-Setup.exe","$base.zip") {
@@ -110,7 +110,7 @@ foreach ($pack in $installed,$portable) {
         }
     }
     $manifest = Get-Content -LiteralPath (Join-Path $pack 'Intruder Maps\maps.json') -Raw | ConvertFrom-Json
-    if ($manifest.version -cne '1.0.8-cr13maps1142') { throw "Incorrect lobby version in $pack" }
+    if ($manifest.version -cne '1.0.9-cr13maps1143') { throw "Incorrect lobby version in $pack" }
     $maps = Join-Path $pack 'Intruder Maps\Maps'
     if (@(Get-ChildItem -File -Recurse -LiteralPath $maps).Count -ne 1499) { throw "Incorrect map asset count in $pack" }
     $vents = @{mountainside=14; riverside=8; cliffside=4; headquarters=6; tutorial=1; cleanlevel3=0; tower=10; house=3; gas=12; professional=6; trainheist=0; saloon=4}

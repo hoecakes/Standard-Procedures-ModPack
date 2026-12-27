@@ -24,8 +24,8 @@ internal static class Package {
     internal static bool Ready, Test;
     internal static int Result = 1;
     static readonly Dictionary<string, string> GameFiles = new Dictionary<string, string> {
-        {"Standard_Procedures.exe", "207D3CE20528B82A45FEC2302B11E8E4949BC0E2657B1F08350097A3DC34409C"},
-        {"Standard_Procedures.pck", "5B502A374C48D76CCC5DEA01EA95563EF97E12602E9D4F0D2C01AA4BF6E0A2B3"},
+        {"Standard_Procedures.exe", "C22D89AA5AEF1FA349D351EBFD9785EF59E41A169F9CD4FB118243715DE21136"},
+        {"Standard_Procedures.pck", "B256999261CEC8FD315F867D3AAC7A3A93FD65F6C74556E9A167DC114D9FB26D"},
         {"libdd3d.windows.template_release.x86_64.dll", "C2DAA6BA64696F1B5AEBD84E19331FBDFA31CE8745F48203B6F2E628507D7043"},
         {"libgodotsteam.windows.template_release.x86_64.dll", "176A0CC3B9C8E0F29C58126A98F0ED28EB772D0C859AAA8F894011BD54C94873"},
         {"steam_api64.dll", "8DE54D32508E216C9135B8BF025749243D44E404C1C22A8E5FE35ACECABE7A9C"}
@@ -194,25 +194,48 @@ internal static class Package {
         }
     }
 
+    // A new version has its own Game folder. It needs no process inspection.
+    // During a repair, an unrelated Steam process can quit between enumeration
+    // and MainModule, or still be starting. Never assume a live copy is safe.
+    static void CheckRunningCopy() {
+        string target = Path.Combine(GamePath,GameExe);
+        if (!File.Exists(target)) return;
+        foreach (Process game in Process.GetProcessesByName("Standard_Procedures")) {
+            using (game) {
+                for (int attempt=0; ; attempt++) {
+                    try {
+                        if (game.HasExited) break;
+                        var module = game.MainModule;
+                        if (module!=null) {
+                            if (String.Equals(module.FileName,target,StringComparison.OrdinalIgnoreCase))
+                                throw new IOException("Close this copy of Standard Procedures before continuing.");
+                            break;
+                        }
+                    } catch (System.ComponentModel.Win32Exception) {
+                        // Windows can return ERROR_PARTIAL_COPY during process startup or exit.
+                    } catch (InvalidOperationException) {
+                        // The process may have just exited.
+                    }
+                    if (attempt>=3)
+                        throw new IOException("Close Standard Procedures and retry. Could not check which game copy is running.");
+                    System.Threading.Thread.Sleep(100);
+                    game.Refresh();
+                }
+            }
+        }
+    }
+
     internal static void Prepare(bool shortcut, Action<string> status) {
         if (!HasGame(Source)) throw new IOException("Choose the Steam folder containing Standard_Procedures.exe.");
         Source = Path.GetFullPath(Source);
         if (Path.GetFullPath(Root).TrimEnd('\\').StartsWith(Source.TrimEnd('\\') + "\\",StringComparison.OrdinalIgnoreCase) ||
             Path.GetFullPath(Root).TrimEnd('\\').Equals(Source.TrimEnd('\\'),StringComparison.OrdinalIgnoreCase))
             throw new IOException("Keep the mods in a separate folder outside the Steam game.");
-        // A separate installation can be prepared without touching an active
-        // copy. Launch still requires all other game windows to be closed.
-        foreach (Process game in Process.GetProcessesByName("Standard_Procedures")) {
-            using (game) {
-                if (String.Equals(game.MainModule.FileName,Path.Combine(GamePath,GameExe),
-                                  StringComparison.OrdinalIgnoreCase))
-                    throw new IOException("Close this copy of Standard Procedures before continuing.");
-            }
-        }
+        CheckRunningCopy();
         status("Checking your Steam files...");
         foreach (var pair in GameFiles)
             if (!Valid(Path.Combine(Source,pair.Key),pair.Value))
-                throw new IOException("Check " + pair.Key + ". This release needs the original Windows Steam build 27664263 (1.0.8).");
+                throw new IOException("Check " + pair.Key + ". This release needs the original Windows Steam build 27699143 (1.0.9).");
         status("Checking Cash Run and the complete Sperm Bank map...");
         var files = Manifest();
 #if SETUP

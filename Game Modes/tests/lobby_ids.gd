@@ -12,6 +12,21 @@ const MAP_ROWS := {
 func offline_host() -> bool:
 	return Network.is_host and Network.is_offline_lobby and Network.lobby_members == [Network.steam_id] and not lobby.in_level
 
+# Test the 1.0.9 listing scene off-tree. The real browser's update and
+# refresh methods query Steam, so leave this row disconnected from both.
+func check_listing_filter() -> void:
+	var row: LobbyListing = preload("res://main/lobby_list.gd").LOBBY_LISTING.instantiate()
+	var requests := []
+	row.filtered.connect(func(item): requests.append(item))
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_RIGHT
+	click.pressed = true
+	row.gui_input.emit(click)
+	click.pressed = false
+	row.gui_input.emit(click)
+	check(requests == [row], "native right-click filters one listing once")
+	row.free()
+
 func run_matches():
 	if not check(offline_host(), "only the offline host is present"):
 		return
@@ -19,7 +34,8 @@ func run_matches():
 	check(host.hidden_checkbutton.button_pressed and host.hidden_checkbutton.disabled, "hidden lobby locked")
 	check(host.modded_checkbutton.button_pressed and host.modded_checkbutton.disabled, "modded lobby locked")
 	check(Steam.join_requested.is_connected(Network._on_lobby_join_requested), "native invite handler connected")
-	check(ProjectSettings.get_setting("application/config/version") == "1.0.8-cr13maps1142", "combined protocol")
+	check(ProjectSettings.get_setting("application/config/version") == "1.0.9-cr13maps1143", "combined protocol")
+	check_listing_filter()
 	var modes: Array = Globals.gamemode_references
 	var levels: Array = Globals.level_references
 	check(modes.size() == 11 and modes[0] == null, "mode slots 1-10")

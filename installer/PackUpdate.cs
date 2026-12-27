@@ -204,7 +204,8 @@ internal sealed class PackUpdate {
             if (Online) throw new IOException("The launcher is newer than the public release.");
             return null;
         }
-        if(!Online && latest<=new Version(Package.Version)) return null;
+        // An open launcher can already have activated a newer version of itself.
+        if((!Online || Package.Ready) && latest<=new Version(Package.ActiveVersion)) return null;
         if(Online && KnownVersion!=null && latest<new Version(KnownVersion))
             throw new IOException("A newer version is already installed.");
         status("Checking the signed file list...");
@@ -343,6 +344,8 @@ internal sealed class PackUpdate {
     }
 
     internal void Apply(bool shortcut, Action<string> status) {
+        // The running launcher may predate the installed Steam build. Only the
+        // incoming, verified Play.exe knows which Steam hashes it can prepare.
         if(!File.Exists(Path.Combine(Package.Source,Package.GameExe))) throw new IOException("Locate Standard Procedures in Steam first.");
         Package.CheckDestination(Destination);
         Directory.CreateDirectory(Location);
@@ -377,6 +380,7 @@ internal sealed class PackUpdate {
                     if(proc==null) throw new IOException("Could not start the new launcher.");
                     string error=proc.StandardError.ReadToEnd();
                     proc.WaitForExit();
+                    if(proc.ExitCode==SteamBuildMismatch.ExitCode) throw new SteamBuildMismatch(error.Trim());
                     if(proc.ExitCode!=0) throw new IOException("Update preparation failed. "+error.Trim());
                 }
                 if(shortcut && !Portable) Package.Shortcut(Destination,Index.Version);
@@ -392,8 +396,8 @@ internal sealed class PackUpdate {
                 throw;
             }
         }
-        Package.Root=Destination;
-        Package.ActiveVersion=Index.Version;
+        Previous=Package.Root=Destination;
+        KnownVersion=Package.ActiveVersion=Index.Version;
         Package.Result=0;Package.Ready=true;
         status("Ready to play  "+Index.Version+".");
     }

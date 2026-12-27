@@ -9,12 +9,12 @@ param(
 # local run directory. Do not edit Steam, its Workshop cache or the base profile.
 $ErrorActionPreference = 'Stop'
 Import-Module "$PSHOME\Modules\Microsoft.PowerShell.Utility"
-$build = '27664263'
+$build = '27699143'
 $runtime = 'Standard_Procedures.exe'
 $bundle = 'Standard_Procedures.pck'
 $files = @{
-    'Standard_Procedures.exe' = '207D3CE20528B82A45FEC2302B11E8E4949BC0E2657B1F08350097A3DC34409C'
-    'Standard_Procedures.pck' = '5B502A374C48D76CCC5DEA01EA95563EF97E12602E9D4F0D2C01AA4BF6E0A2B3'
+    'Standard_Procedures.exe' = 'C22D89AA5AEF1FA349D351EBFD9785EF59E41A169F9CD4FB118243715DE21136'
+    'Standard_Procedures.pck' = 'B256999261CEC8FD315F867D3AAC7A3A93FD65F6C74556E9A167DC114D9FB26D'
     'libdd3d.windows.template_release.x86_64.dll' = 'C2DAA6BA64696F1B5AEBD84E19331FBDFA31CE8745F48203B6F2E628507D7043'
     'libgodotsteam.windows.template_release.x86_64.dll' = '176A0CC3B9C8E0F29C58126A98F0ED28EB772D0C859AAA8F894011BD54C94873'
     'steam_api64.dll' = '8DE54D32508E216C9135B8BF025749243D44E404C1C22A8E5FE35ACECABE7A9C'
@@ -75,7 +75,7 @@ try {
     if (!$PrepareOnly -and (Get-Process -Name Standard_Procedures -ErrorAction SilentlyContinue)) {
         throw 'Close Standard Procedures before starting the mod.'
     }
-    Write-Host "Sperm Bank / checking Standard Procedures 1.0.8, Steam build $build"
+    Write-Host "Sperm Bank / checking Standard Procedures 1.0.9, Steam build $build"
     foreach ($name in $files.Keys) {
         if (!(Test-BankRaidFile (Join-Path $GameDir $name) $files[$name])) {
             throw "Incompatible game file $name. This map targets Steam build $build. No game files changed."

@@ -38,6 +38,16 @@ func _ready():
 		get_viewport().get_texture().get_image().save_png(OS.get_environment("MP_RESULTS").path_join("menu.png"))
 	var startup=get_node("/root/FieldKit/Startup")
 	check(is_equal_approx(baseline,SaveSystem.settings_masteraudio) and is_equal_approx(db_to_linear(AudioServer.get_bus_volume_db(0)),baseline*0.5),"half volume from saved setting without editing it")
+	# The native intro can resume after its initial text tween and timed waits.
+	# Watch through the next page at 60 FPS, without manually ending the intro.
+	var reopened := false
+	for frame in 420:
+		await get_tree().process_frame
+		if is_instance_valid(boot) and (boot.visible or boot.label_vbox.get_child_count()>0):
+			reopened=true
+			break
+	check(not reopened and main.main_menu.visible,"delayed intro text stays closed after quick start")
+	check(is_equal_approx(db_to_linear(AudioServer.get_bus_volume_db(0)),baseline*0.5),"menu keeps initial volume after boot timers")
 	var slider=main.settings.masteraudio_slider
 	main.settings.initialize_settings(false)
 	Signalbuffer.update_settings.emit()

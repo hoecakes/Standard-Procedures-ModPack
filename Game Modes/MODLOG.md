@@ -1,5 +1,9 @@
 # Defusal and Gun Game development log
 
+## 1.14.3
+
+The combined version is 1.0.9-cr13maps1143 for Steam build 27699143. The host menu keeps the original lobby browser filtering. Tests cover the native right-click filter, numeric map and mode IDs and the two VIP reinforcement waves.
+
 ## 1.14.2
 
 The combined lobby version is 1.0.8-cr13maps1142 for Steam build 27664263. The native lobby now uses numeric map and mode IDs. The offline lobby test checks the existing registration order against all 52 custom selections after the menu rows move.

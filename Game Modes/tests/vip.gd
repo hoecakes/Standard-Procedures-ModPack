@@ -41,6 +41,7 @@ func exercise_team(police: bool):
 	var id := Network.steam_id
 	human = Globals.get_human_by_id(id)
 	if not check(mode.current_phase == mode.PHASE.SETUP and on_team_pad(human, police), "setup on team pads"): return
+	if not check(mode.redeploy_wave == 0, "no SMOG waves during setup"): return
 	var route := [mode.first_capture, mode.second_capture, mode.third_capture]
 	if not check(route[0].active and not route[1].active and not route[2].active, "first objective active"): return
 	mode._on_skip_button_hold_pressed()
@@ -74,7 +75,13 @@ func exercise_team(police: bool):
 		if police:
 			await frames(255)
 			if not check(is_instance_valid(human) and not human.alive, "officer down during five-second delay"): return
+			# A delayed team defeat after the second call must not end play
+			# while the 1.0.9 reinforcement timer is still running.
+			if i == 1:
+				mode._on_team_defeated(mode.TEAM.POLICE)
+			if not check(mode.redeploy_wave == i and mode.points_captured == i + 1 and not mode.game_ended, "waiting for SMOG wave " + str(i + 1)): return
 			await frames(145)
+			if not check(mode.redeploy_wave == i + 1, "SMOG wave counted once"): return
 			if not check(not is_instance_valid(human), "previous body removed"): return
 			human = Globals.get_human_by_id(id)
 			if not check(on_team_pad(human, true), "SMOG wave " + str(i + 1) + " on police pads"): return

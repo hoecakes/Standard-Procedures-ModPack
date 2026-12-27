@@ -1,5 +1,13 @@
 # Double Stitch verification
 
+## Standalone on Standard Procedures 1.0.9, Steam build 27699143
+
+The standalone launcher rebuilt the wardrobe in an isolated game copy. It rejected a previously patched pack presented as the original game and a one-byte change to a separate test cache. It accepted the cache after the byte was restored.
+
+All 11 headless checks exited cleanly. The catalog covered 180 items, 23 outfits and 249 dye controls. Both teams restored their clothes, equipped gas masks and used the 104-entry Freeplay menu to spawn an RPK-74, a SAIGA and matching magazines. Linked outfits retained independent trouser colors after a restart.
+
+All 45 accessory slots matched the original head across 78,030 ray samples. Both projectile checks passed. The verifier recorded known headless renderer diagnostics. Testing used isolated offline profiles and did not cover separate Steam clients.
+
 ## Standalone on Standard Procedures 1.0.8, Steam build 27664263
 
 The game crashed on exit after Street Freeplay for both teams. After Double Stitch began freeing temporary item previews, the same tests exited cleanly. The combined pack already handles these previews in Game Modes.
